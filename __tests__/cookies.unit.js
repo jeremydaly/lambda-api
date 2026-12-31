@@ -115,6 +115,12 @@ api.get('/cookieClearOptions', function(req,res) {
   res.clearCookie('test', { domain: 'test.com', httpOnly: true, secure: true }).send({})
 })
 
+const sharedOptions = { path: '/shared', secure: true }
+
+api.get('/cookieClearShared', function(req,res) {
+  res.clearCookie('test', sharedOptions).cookie('test2','value2', sharedOptions).send({})
+})
+
 /******************************************************************************/
 /***  BEGIN TESTS                                                           ***/
 /******************************************************************************/
@@ -416,6 +422,16 @@ describe('Cookie Tests:', function() {
           'set-cookie': ['test=; Domain=test.com; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; MaxAge=-1; Path=/; Secure']
         }, statusCode: 200, body: '{}', isBase64Encoded: false
       })
+    }) // end it
+
+    it('Does not modify the options passed to clearCookie', async function() {
+      let _event = Object.assign({},event,{ path: '/cookieClearShared' })
+      let result = await new Promise(r => api.run(_event,{},(e,res) => { r(res) }))
+      expect(result.multiValueHeaders['set-cookie']).toEqual([
+        'test=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; MaxAge=-1; Path=/shared; Secure',
+        'test2=value2; Path=/shared; Secure'
+      ])
+      expect(sharedOptions).toEqual({ path: '/shared', secure: true })
     }) // end it
 
   }) // end Clear tests
