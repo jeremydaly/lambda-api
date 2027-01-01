@@ -388,6 +388,56 @@ describe('Cookie Tests:', function() {
       })
     }) // end it
 
+    it('Parse cookie with bare percent sign', async function() {
+      let _event = Object.assign({},event,{
+        path: '/cookieParse',
+        multiValueHeaders: {
+          cookie: ['discount=100%']
+        }
+      })
+      let result = await new Promise(r => api.run(_event,{},(e,res) => { r(res) }))
+      expect(result.statusCode).toEqual(200)
+      expect(JSON.parse(result.body)).toEqual({
+        cookies: {
+          discount: '100%',
+        },
+      })
+    }) // end it
+
+    it('Parse cookies with invalid percent-encoding and valid sibling cookie', async function() {
+      let _event = Object.assign({},event,{
+        path: '/cookieParse',
+        multiValueHeaders: {
+          cookie: ['bad=%E0%A4%A; mixed=foo%20bar%ZZ; good=hello%20world']
+        }
+      })
+      let result = await new Promise(r => api.run(_event,{},(e,res) => { r(res) }))
+      expect(result.statusCode).toEqual(200)
+      expect(JSON.parse(result.body)).toEqual({
+        cookies: {
+          bad: '%E0%A4%A',
+          mixed: 'foo%20bar%ZZ',
+          good: 'hello world',
+        },
+      })
+    }) // end it
+
+    it('Parse API Gateway v2 event cookies with bare percent sign', async function() {
+      let _event = Object.assign({},event,{
+        version: '2.0',
+        rawPath: '/cookieParse',
+        cookies: ['discount=50%', 'name=jane%20doe']
+      })
+      let result = await new Promise(r => api.run(_event,{},(e,res) => { r(res) }))
+      expect(result.statusCode).toEqual(200)
+      expect(JSON.parse(result.body)).toEqual({
+        cookies: {
+          discount: '50%',
+          name: 'jane doe',
+        },
+      })
+    }) // end it
+
   }) // end parse tests
 
   describe("Clear", function() {

@@ -162,10 +162,17 @@ class REQUEST {
     // Set and parse cookies
     this.cookies = cookies.reduce((acc, cookie) => {
       cookie = cookie.trim().split('=');
+      const rawValue = cookie.slice(1).join('=');
+      let value = rawValue;
+      if (rawValue.includes('%')) {
+        try {
+          value = decodeURIComponent(rawValue);
+        } catch (e) {
+          // Preserve raw value if not valid percent-encoding
+        }
+      }
       return Object.assign(acc, {
-        [cookie[0]]: UTILS.parseBody(
-          decodeURIComponent(cookie.slice(1).join('='))
-        ),
+        [cookie[0]]: UTILS.parseBody(value),
       });
     }, {});
 
